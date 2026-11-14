@@ -2,9 +2,10 @@ ARMV30MZ revision history
 -=-=-=-=-=-=-=-=-=-=-=-=-
 
 
-V0.8.12 - 2026-10-06 (FluBBa)
+V0.8.12 - 2026-11-14 (FluBBa)
 	Fixed Zero flag on exception for u16/u8.
 	Fixed Zero flag on exception for u32/u16.
+	Optimized PUSH F.
 
 V0.8.11 - 2025-05-25 (FluBBa)
 	Fixed Branch Far & Call Far.

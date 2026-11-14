@@ -2037,12 +2037,11 @@ pushFlags:
 	cmp r2,#0
 	orrmi r1,r1,#DF
 
-	mov r2,v30f,lsl#28
-	msr cpsr_flg,r2
-	orrmi r1,r1,#SF
-	orreq r1,r1,#ZF
+	and r2,v30f,#PSR_S|PSR_Z
+	orr r1,r1,r2,lsl#4
+	movs r2,v30f,lsl#31
 	orrcs r1,r1,#CF
-	orrvs r1,r1,#OF
+	orrmi r1,r1,#OF
 	b v30PushW
 	.pool
 pushRet:
@@ -4637,7 +4636,7 @@ regConvert:
 V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 ;@ Called by cpuReset
 ;@----------------------------------------------------------------------------
-	stmfd sp!,{r1,r4-r11,lr}
+	stmfd sp!,{r1,v30pc,v30ptr,lr}
 	mov v30ptr,r0
 
 	;@ Clear CPU state, PC, DS1, DS0 & SS are set to 0x0000,
@@ -4675,7 +4674,7 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	str r1,[r0,#20*32]
 	str r1,[r0,#28*32]
 
-	ldmfd sp!,{r4-r11,lr}
+	ldmfd sp!,{v30pc,v30ptr,lr}
 	bx lr
 ;@----------------------------------------------------------------------------
 V30SaveState:				;@ In r0=destination, r1=v30ptr. Out r0=size.
