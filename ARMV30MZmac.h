@@ -131,6 +131,12 @@
 	bic v30f,v30f,#SEG_PF+REPE_PF+RPNE_PF	//+LOCK_PF
 	.endm
 
+	.macro SetCpuFlags reg
+	mov \reg,v30f,lsl#28
+	msr cpsr_flg,\reg
+//	.long 0xE128FE08				// msr cpsr_flg,r8,lsl#28
+	.endm
+
 	.macro GetIyOfsESegment
 #ifdef __ARM_ARCH_5TE__
 	ldrd v30ofs,v30csr,[v30ptr,#v30RegIY]
