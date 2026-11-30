@@ -4524,41 +4524,30 @@ divuwF7Error:				;@ U32/U16 exception
 	mov r0,r0,lsl#14
 	addsne r0,r0,r1,lsr#2
 	cmnne r0,r1,lsr#1
+
 	bicne v30f,v30f,#PSR_Z
 	eatCycles 15
 	b divideError
 ;@----------------------------------------------------------------------------
 divwF7Error2:				;@ S32/S16 exception
 ;@----------------------------------------------------------------------------
-	mov r11,r11
 	mov r0,r0,lsr#12
 	movs r1,r1,asr#16
 	rsbmi r1,r1,#0
 	movseq r2,r0,lsl#16
 
-	movne r2,#0x9
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x70000
-	cmpne r2,r0
+	addne r2,r1,r1,lsl#3		;@ r1 * 0x9
+	subsne r0,r0,r2
+	cmpne r0,#0x70000
 
-	movne r2,#0xB
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x50000
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xB
+	cmpne r0,#0x50000
 
-	movne r2,#0xD
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x30000
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xD
+	cmpne r0,#0x30000
 
-	movne r2,#0xF
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x10000
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xF
+	cmpne r0,#0x10000
 
 	bicne v30f,v30f,#PSR_Z
 	eatCycles 18
@@ -4572,6 +4561,7 @@ divubF6Error:				;@ U16/U8 exception
 	mov r0,r0,lsl#16+6
 	addsne r0,r0,r1,lsl#8+6
 	cmnne r0,r1,lsl#8+6+1
+
 	bicne v30f,v30f,#PSR_Z
 	eatCycles 15
 	b divideError
@@ -4584,29 +4574,18 @@ divbF6Error2:				;@ S16/S8 exception
 	movs r1,r1,lsr#24
 	tsteq r0,#0xFF
 
-	movne r2,#0x9
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x700
-	cmpne r2,r0
+	addne r2,r1,r1,lsl#3		;@ r1 * 0x9
+	subsne r0,r0,r2
+	cmpne r0,#0x700
 
-	movne r2,#0xB
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x500
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xB
+	cmpne r0,#0x500
 
-	movne r2,#0xD
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x300
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xD
+	cmpne r0,#0x300
 
-	movne r2,#0xF
-	mulne r2,r1,r2
-	cmpne r2,r0
-	addne r2,r2,#0x100
-	cmpne r2,r0
+	subsne r0,r0,r1,lsl#1		;@ r1 * 0xF
+	cmpne r0,#0x100
 
 	bicne v30f,v30f,#PSR_Z
 	eatCycles 18
