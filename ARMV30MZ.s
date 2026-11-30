@@ -3686,8 +3686,7 @@ divbF6Error:
 	cmp r0,#0x80000000
 	moveq r0,#0x0081
 	beq 1b
-	cmp r0,#0
-	rsbmi r0,r0,#0
+	rsbpl r0,r0,#0
 	b divbF6Error2
 ;@----------------------------------------------------------------------------
 i_f7pre:
@@ -3843,6 +3842,7 @@ divwF7Error:
 	cmp r0,#0x80000000
 	ldreq r0,=0x8001
 	beq 1b
+	rsbpl r0,r0,#0
 	b divwF7Error2
 	.pool
 ;@----------------------------------------------------------------------------
@@ -4518,20 +4518,49 @@ doV30NMI:					;@
 ;@----------------------------------------------------------------------------
 divuwF7Error:				;@ U32/U16 exception
 ;@----------------------------------------------------------------------------
-	mov v30f,#0					;@ Clear flags.
 	mov r0,r0,lsr#14
 	movs r1,r1,lsl#1
 	movseq r2,r0,lsl#16
 	mov r0,r0,lsl#14
 	addsne r0,r0,r1,lsr#2
 	cmnne r0,r1,lsr#1
-	orreq v30f,v30f,#PSR_Z
+	bicne v30f,v30f,#PSR_Z
 	eatCycles 15
 	b divideError
 ;@----------------------------------------------------------------------------
 divwF7Error2:				;@ S32/S16 exception
 ;@----------------------------------------------------------------------------
-	mov v30f,#0					;@ Clear flags.
+	mov r11,r11
+	mov r0,r0,lsr#12
+	movs r1,r1,asr#16
+	rsbmi r1,r1,#0
+	movseq r2,r0,lsl#16
+
+	movne r2,#0x9
+	mulne r2,r1,r2
+	cmpne r2,r0
+	addne r2,r2,#0x70000
+	cmpne r2,r0
+
+	movne r2,#0xB
+	mulne r2,r1,r2
+	cmpne r2,r0
+	addne r2,r2,#0x50000
+	cmpne r2,r0
+
+	movne r2,#0xD
+	mulne r2,r1,r2
+	cmpne r2,r0
+	addne r2,r2,#0x30000
+	cmpne r2,r0
+
+	movne r2,#0xF
+	mulne r2,r1,r2
+	cmpne r2,r0
+	addne r2,r2,#0x10000
+	cmpne r2,r0
+
+	bicne v30f,v30f,#PSR_Z
 	eatCycles 18
 	b divideError
 ;@----------------------------------------------------------------------------
@@ -4551,8 +4580,7 @@ divbF6Error2:				;@ S16/S8 exception
 ;@----------------------------------------------------------------------------
 	ldrb v30f,[v30ptr,#v30MulOverflow]	;@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
-	movs r0,r0,asr#20
-	rsbmi r0,r0,#0
+	mov r0,r0,lsr#20
 	movs r1,r1,lsr#24
 	tsteq r0,#0xFF
 
