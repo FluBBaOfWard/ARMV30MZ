@@ -117,8 +117,8 @@ v30ParityValL:		.short 0	;@ For 32bit access
 v30ParityVal:		.short 0
 v30NmiPin:			.byte 0
 v30DF:				.byte 0		;@ Direction flag, this is either 1 or -1.
-v30MulOverflow:		.byte 0
-					.space 1
+v30MulOverflow8:	.byte 0
+v30MulOverflow16:	.byte 0
 
 v30IEnd:
 ;@--------------------------------

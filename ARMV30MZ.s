@@ -1339,7 +1339,7 @@ _69:	;@ MUL/IMUL D16
 	eors v30f,r1,r2,asr#15
 	movne v30f,#PSR_C+PSR_V				;@ Set Carry & Overflow.
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow16]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 
 	strh r2,[r4,#v30Regs]
@@ -1373,7 +1373,7 @@ _6B:	;@ MUL/IMUL D8
 	eors v30f,r1,r2,asr#15
 	movne v30f,#PSR_C+PSR_V				;@ Set Carry & Overflow.
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow8]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 
 	strh r2,[r4,#v30Regs]
@@ -3282,7 +3282,7 @@ _D4:	;@ CVTBD/AAM	;@ Convert Binary to Decimal / Adjust After Multiply
 	moveq v30f,#PSR_Z
 	fetch 16
 d4DivideError:
-	ldrb v30f,[v30ptr,#v30MulOverflow]	;@ C & V from last mul, Z always set.
+	ldrb v30f,[v30ptr,#v30MulOverflow8]	;@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	tst r0,#0xC0
 	bicne v30f,v30f,#PSR_Z
@@ -3610,7 +3610,7 @@ muluF6:			;@ MULU/MUL
 	movs v30f,r2,lsr#8
 	movne v30f,#PSR_C+PSR_V
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow8]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
@@ -3621,7 +3621,7 @@ muluF6Aswan:	;@ MULU/MUL
 	movs v30f,r2,lsr#8
 	movne v30f,#PSR_C+PSR_V
 	orr r0,v30f,#PSR_Z				;@ Set Z, but not for flags.
-	strb r0,[v30ptr,#v30MulOverflow]
+	strb r0,[v30ptr,#v30MulOverflow8]
 	strb r0,[v30ptr,#v30ParityVal]	;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
@@ -3635,12 +3635,12 @@ mulF6:			;@ MUL/IMUL
 	eors v30f,r1,r2,asr#7
 	movne v30f,#PSR_C+PSR_V
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow8]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
 divubF6:		;@ DIVU/DIV
-	ldrb v30f,[v30ptr,#v30MulOverflow]	;@ C & V from last mul, Z always set.
+	ldrb v30f,[v30ptr,#v30MulOverflow8]	;@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	mov r1,r0,lsl#8
 	ldrh r0,[v30ptr,#v30RegAW]
@@ -3755,7 +3755,7 @@ muluF7:			;@ MULU/MUL
 	strh v30f,[v30ptr,#v30RegDW]
 	movne v30f,#PSR_C+PSR_V				;@ Set Carry & Overflow.
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow16]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
@@ -3767,7 +3767,7 @@ muluF7Aswan:	;@ MULU/MUL
 	strh v30f,[v30ptr,#v30RegDW]
 	movne v30f,#PSR_C+PSR_V				;@ Set Carry & Overflow.
 	orr r0,v30f,#PSR_Z					;@ Set Z, but not for flags.
-	strb r0,[v30ptr,#v30MulOverflow]
+	strb r0,[v30ptr,#v30MulOverflow16]
 	strb r0,[v30ptr,#v30ParityVal]		;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
@@ -3782,12 +3782,12 @@ mulF7:			;@ MUL/IMUL
 	eors v30f,r1,r2,asr#15
 	movne v30f,#PSR_C+PSR_V				;@ Set Carry & Overflow.
 	orr v30f,v30f,#PSR_Z				;@ Set Z.
-	strb v30f,[v30ptr,#v30MulOverflow]
+	strb v30f,[v30ptr,#v30MulOverflow16]
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	fetch 3
 ;@----------------------------------------------------------------------------
 divuwF7:		;@ DIVU/DIV
-	mov v30f,#PSR_Z						;@ Set Z.
+	ldrb v30f,[v30ptr,#v30MulOverflow16];@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	mov r1,r0,lsl#15
 	ldrh r0,[v30ptr,#v30RegAW]
@@ -3804,12 +3804,12 @@ divuwF7:		;@ DIVU/DIV
 	strh r1,[v30ptr,#v30RegDW]
 	andeq r0,r0,#1
 	cmpeq r0,#1
-	movne v30f,#0						;@ Clear flags.
+	bicne v30f,v30f,#PSR_Z
 
 	fetch 23
 ;@----------------------------------------------------------------------------
 divwF7:			;@ DIV/IDIV
-	mov v30f,#PSR_Z						;@ Set Z.
+	ldrb v30f,[v30ptr,#v30MulOverflow16];@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	movs r1,r0,lsl#16
 	ldrh r0,[v30ptr,#v30RegAW]
@@ -3836,7 +3836,7 @@ divwF7:			;@ DIV/IDIV
 	movs r1,r1,lsl#16
 	andeq r0,r0,#1
 	cmpeq r0,#1
-	movne v30f,#0						;@ Clear flags.
+	bicne v30f,v30f,#PSR_Z
 	fetch 24
 divwF7Error:
 	cmp r0,#0x80000000
@@ -4568,7 +4568,7 @@ divubF6Error:				;@ U16/U8 exception
 ;@----------------------------------------------------------------------------
 divbF6Error2:				;@ S16/S8 exception
 ;@----------------------------------------------------------------------------
-	ldrb v30f,[v30ptr,#v30MulOverflow]	;@ C & V from last mul, Z always set.
+	ldrb v30f,[v30ptr,#v30MulOverflow8]	;@ C & V from last mul, Z always set.
 	strb v30f,[v30ptr,#v30ParityVal]	;@ Clear parity
 	mov r0,r0,lsr#20
 	movs r1,r1,lsr#24
