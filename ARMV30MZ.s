@@ -3305,6 +3305,8 @@ _D5:	;@ CVTDB/AAD	;@ Convert Decimal to Binary / Adjust After Division
 	mov r0,r0,lsr#24
 	strh r0,[v30ptr,#v30RegAW]
 	strb r0,[v30ptr,#v30ParityVal]
+	mov r0,#PSR_Z
+	strb r0,[v30ptr,#v30MulOverflow16]	;@ C & V cleared, Z always set.
 	fetch 6
 ;@----------------------------------------------------------------------------
 i_salc:
