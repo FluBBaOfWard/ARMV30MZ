@@ -3293,16 +3293,21 @@ i_aad:
 _D5:	;@ CVTDB/AAD	;@ Convert Decimal to Binary / Adjust After Division
 ;@----------------------------------------------------------------------------
 	getNextByte
-	ldr r1,[v30ptr,#v30RegAW-2]
-	and r2,r1,#0xFF000000
+	ldrh r1,[v30ptr,#v30RegAW]
+	mov v30f,#PSR_Z
+	and r2,r1,#0xFF00
+	mov r1,r1,lsl#24
 	mul r0,r2,r0
-	mov r2,r0,lsl#4
-	adds r0,r0,r1,lsl#8
+	tst r0,#0x800000
+	orrne v30f,v30f,#PSR_C+PSR_V
+	strb v30f,[v30ptr,#v30MulOverflow16]	;@ C & V from last mul, Z always set.
+	mov r2,r1,lsl#4
+	adds r1,r1,r0,lsl#16
 	mrs v30f,cpsr				;@ S, Z, C & V.
 	mov v30f,v30f,lsr#28
-	adds r2,r2,r1,lsl#12
+	adds r2,r2,r0,lsl#20
 	orrcs v30f,v30f,#PSR_A
-	mov r0,r0,lsr#24
+	mov r0,r1,lsr#24
 	strh r0,[v30ptr,#v30RegAW]
 	strb r0,[v30ptr,#v30ParityVal]
 	fetch 6
