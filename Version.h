@@ -6,4 +6,4 @@
 //  Copyright © 2021-2026 Fredrik Ahlström. All rights reserved.
 //
 
-#define ARMV30MZVERSION "V0.8.12"
+#define ARMV30MZVERSION "V0.8.13"

@@ -105,7 +105,7 @@ v30SRegPS:			.long 0		;@ CS on Intel
 v30SRegSS:			.long 0
 v30SRegDS0:			.long 0		;@ DS on Intel
 
-v30PrefixBase:		.long 0		;@ Deprecated, to be removed.
+v30StdFlags:		.long 0		;@ Usualy 0xF002, only 0x7002 after opcode 0xF1.
 v30Flags:			.long 0		;@ Mapped to v30f/r8
 v30PC:				.long 0		;@ Mapped to v30pc/r9
 v30Cycles:			.long 0		;@ Mapped to v30cyc/r10

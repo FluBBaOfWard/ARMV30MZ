@@ -2021,7 +2021,7 @@ _9C:	;@ PUSH F
 	adr lr,pushRet
 pushFlags:
 	ldrb r2,[v30ptr,#v30ParityVal]
-	ldr r1,=0xF002
+	ldr r1,[v30ptr,#v30StdFlags]	;@ Usualy 0xF002, 0x7002 after opcode 0xF1
 	orr r2,r2,#v30PZST
 	ldrb r2,[v30ptr,r2]
 	tst v30f,#PSR_A
@@ -2043,13 +2043,14 @@ pushFlags:
 	orrcs r1,r1,#CF
 	orrmi r1,r1,#OF
 	b v30PushW
-	.pool
 pushRet:
 	fetch 2
 ;@----------------------------------------------------------------------------
 i_popf:
 _9D:	;@ POP F
 ;@----------------------------------------------------------------------------
+	eatCycles 3
+popFlags:
 	popWord
 	and r1,r0,#PF
 	eor r1,r1,#PF
@@ -2073,7 +2074,6 @@ _9D:	;@ POP F
 	tst r0,#TF					;@ Check if Trap is set...
 	orrne v30cyc,v30cyc,#TRAP_FLAG
 	tsteq r2,r1					;@ or if Interrupt became enabled.
-	eatCycles 3
 	bne v30DelayIrqCheck
 	fetch 0
 ;@----------------------------------------------------------------------------
@@ -3196,8 +3196,8 @@ _CF:	;@ IRET
 	strh r0,[v30ptr,#v30SRegPS+2]
 	str v30ofs,[v30ptr,#v30RegSP]
 	v30EncodeFastPC
-	eatCycles 10-3				;@ i_popf eats 3 cycles
-	b i_popf
+	eatCycles 10
+	b popFlags
 
 ;@----------------------------------------------------------------------------
 i_rotshft_b:
@@ -3506,9 +3506,11 @@ _F0:	;@ BUS LOCK
 	ldr pc,[v30ptr,r0,lsl#2]
 ;@----------------------------------------------------------------------------
 i_brks:
-_F1:	;@ BRKS, Break to Security Mode. Not working on V30MZ?
+_F1:	;@ BRKS, Break to Security Mode? Not working on V30MZ?
 ;@----------------------------------------------------------------------------
-	b i_crash
+	ldr r0,=0x7002
+	bl V30ResetPCSP
+	fetch 20
 ;@----------------------------------------------------------------------------
 i_repne:
 _F2:	;@ REPNE
@@ -4448,7 +4450,7 @@ V30TakeIRQ:					;@ r0 = vector number
 V30RestoreAndRunXCycles:	;@ r0 = number of cycles to run
 ;@----------------------------------------------------------------------------
 	add r1,v30ptr,#v30Flags
-	ldmia r1,{v30f-v30cyc}	;@ Restore V30MZ state
+	ldmia r1,{v30f-v30cyc}		;@ Restore V30MZ state
 ;@----------------------------------------------------------------------------
 V30RunXCycles:				;@ r0 = number of cycles to run
 ;@----------------------------------------------------------------------------
@@ -4459,6 +4461,9 @@ V30CheckIRQs:
 	stmfd sp!,{lr}
 v30ChkIrqInternal:				;@ This can be used on HALT
 	ldr r1,[v30ptr,#v30IrqPin]	;@ NMI, Irq pin and IF
+//	ldr r0,[v30ptr,#v30StdFlags]
+//	tst r0,#0x8000
+//	biceq r1,r1,#0x100
 	ands r0,r1,r1,asr#8
 	bmi doV30NMI
 	bne V30FetchIRQ
@@ -4475,8 +4480,8 @@ v30InHaltTrap:
 	bicne v30cyc,v30cyc,#HALT_FLAG
 	bne V30Go
 v30ChkHalt:
-	tst v30cyc,#0x20000000			;@ Check for minus cycles.
-	andeq v30cyc,v30cyc,#CYC_MASK	;@ Consume all remaining cycles.
+	movs r0,v30cyc,lsl#2			;@ Check for minus cycles.
+	andpl v30cyc,v30cyc,#CYC_MASK	;@ Consume all remaining cycles.
 	ldmfd sp!,{pc}
 v30OutOfCycles:
 	sub v30pc,v30pc,#1			;@ Fix up pc
@@ -4643,6 +4648,22 @@ V30BusStatusDummy:
 	bx lr
 
 ;@----------------------------------------------------------------------------
+V30ResetPCSP:				;@ r0 = StdFlags
+;@----------------------------------------------------------------------------
+	stmfd sp!,{lr}
+	str r0,[v30ptr,#v30StdFlags]
+
+	ldr r0,=0xFFFF0000
+	str r0,[v30ptr,#v30SRegPS]
+	str r0,[v30ptr,#v30SRegSS]
+
+	mov v30pc,#0
+	sub r0,v30pc,#0x000A0000
+	str r0,[v30ptr,#v30RegSP]
+	v30EncodeFastPC
+	str v30pc,[v30ptr,#v30PC]
+	ldmfd sp!,{pc}
+;@----------------------------------------------------------------------------
 V30Init:					;@ r0=v30ptr
 ;@ Called by cpuInit
 ;@----------------------------------------------------------------------------
@@ -4689,27 +4710,25 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	stmfd sp!,{r1,v30pc,v30ptr,lr}
 	mov v30ptr,r0
 
-	;@ Clear CPU state, PC, DS1, DS0 & SS are set to 0x0000,
+	;@ Clear CPU state, PC, DS1 & DS0 are set to 0x0000,
 	;@ AW, BW, CW, DW, SP, BP, IX & IY are undefined.
-	;@ PS is set to 0xFFFF
+	;@ PS (& SS?) is set to 0xFFFF
 	add r0,v30ptr,#v30I
 	mov r1,#(v30IEnd-v30I)/4
 	bl memclr_
 
-	ldr r0,=0xFFFF0000
-	str r0,[v30ptr,#v30SRegPS]
 	mov r0,#0
 	strh r0,[v30ptr,#v30ParityVal]
 	mov r0,#1
 	strb r0,[v30ptr,#v30DF]
 
-	mov v30pc,#0
-	v30EncodeFastPC
-	str v30pc,[v30ptr,#v30PC]
+	ldr r0,=0xF002
+	bl V30ResetPCSP
 
 	ldmfd sp!,{r1}
 	cmp r1,#0			;@ Aswan?
 	ldr r0,=f6Table
+//	add r0,v30ptr,#v30F6Table
 	ldreq r1,=muluF6Aswan
 	ldrne r1,=muluF6
 	str r1,[r0,#4*32]
@@ -4717,6 +4736,7 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	str r1,[r0,#20*32]
 	str r1,[r0,#28*32]
 	ldr r0,=f7Table
+//	add r0,r0,#4		;@ v30F7Table
 	ldreq r1,=muluF7Aswan
 	ldrne r1,=muluF7
 	str r1,[r0,#4*32]
