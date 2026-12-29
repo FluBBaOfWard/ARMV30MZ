@@ -3506,8 +3506,11 @@ _F0:	;@ BUS LOCK
 	ldr pc,[v30ptr,r0,lsl#2]
 ;@----------------------------------------------------------------------------
 i_brks:
-_F1:	;@ BRKS, Break to Security Mode? Not working on V30MZ?
+_F1:	;@ BRKS, Break to Security Mode? Not working the same way on V30MZ.
 ;@----------------------------------------------------------------------------
+	mov r0,#0
+	strb r0,[v30ptr,#v30IF]
+	strb r0,[v30ptr,#v30BRKS]
 	ldr r0,=0x7002
 	bl V30ResetPCSP
 	fetch 20
@@ -3542,8 +3545,8 @@ _F4:	;@ HALT
 	mov lr,pc
 	ldr pc,[v30ptr,#v30BusStatusFunc]
 	eatCycles 12
-	ldrb r0,[v30ptr,#v30IrqPin]
-	cmp r0,#0
+	ldr r1,[v30ptr,#v30IrqPin]
+	tst r1,#IRQ_PIN
 	bne v30ChkIrqInternal
 	orr v30cyc,v30cyc,#HALT_FLAG
 	b v30ChkHalt
@@ -4461,12 +4464,9 @@ V30CheckIRQs:
 	stmfd sp!,{lr}
 v30ChkIrqInternal:				;@ This can be used on HALT
 	ldr r1,[v30ptr,#v30IrqPin]	;@ NMI, Irq pin and IF
-//	ldr r0,[v30ptr,#v30StdFlags]
-//	tst r0,#0x8000
-//	biceq r1,r1,#0x100
-	ands r0,r1,r1,asr#8
+	ands r0,r1,r1,asr#16
 	bmi doV30NMI
-	bne V30FetchIRQ
+	bhi V30FetchIRQ				;@ C & !Z
 	tst v30cyc,#HALT_FLAG | TRAP_FLAG
 	bne v30InHaltTrap
 ;@----------------------------------------------------------------------------
@@ -4721,6 +4721,8 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	strh r0,[v30ptr,#v30ParityVal]
 	mov r0,#1
 	strb r0,[v30ptr,#v30DF]
+	mov r0,#0x80
+	strb r0,[v30ptr,#v30BRKS]
 
 	ldr r0,=0xF002
 	bl V30ResetPCSP

@@ -110,8 +110,8 @@ v30Flags:			.long 0		;@ Mapped to v30f/r8
 v30PC:				.long 0		;@ Mapped to v30pc/r9
 v30Cycles:			.long 0		;@ Mapped to v30cyc/r10
 v30IrqPin:			.byte 0		;@ IrqPin, IF & NmiPending needs to be together in the same Word.
+v30BRKS:			.byte 0		;@ 0x80 normally, 0 after BRKS.
 v30IF:				.byte 0
-v30Empty:			.byte 0		;@ Was TRAP/BREAK flag
 v30NmiPending:		.byte 0
 v30ParityValL:		.short 0	;@ For 32bit access
 v30ParityVal:		.short 0

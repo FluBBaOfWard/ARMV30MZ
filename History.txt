@@ -1,7 +1,7 @@
 ARMV30MZ revision history
 -=-=-=-=-=-=-=-=-=-=-=-=-
 
-V0.8.13 - 2026-12-28 (FluBBa)
+V0.8.13 - 2026-12-29 (FluBBa)
 	Added emulation of opcode 0xF1.
 
 V0.8.12 - 2026-12-06 (FluBBa)
