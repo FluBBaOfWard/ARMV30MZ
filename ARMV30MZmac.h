@@ -3,7 +3,7 @@
 //  V30MZ cpu emulator for arm32.
 //
 //  Created by Fredrik Ahlström on 2021-10-19.
-//  Copyright © 2021-2026 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2021-2027 Fredrik Ahlström. All rights reserved.
 //
 #if !__ASSEMBLER__
 	#error This header file is only for use in assembly files!
@@ -55,11 +55,15 @@
 	getNextSignedWordTo
 	.endm
 
-	.macro fetch count
-	ldrb r0,[v30pc],#1
+	.macro executeR0 count
 	subs v30cyc,v30cyc,#(\count)*CYCLE
 	ldrgt pc,[v30ptr,r0,lsl#2]
 	b v30OutOfCycles
+	.endm
+
+	.macro fetch count
+	ldrb r0,[v30pc],#1
+	executeR0 \count
 	.endm
 
 	.macro executeNext

@@ -3,7 +3,7 @@
 //  V30MZ cpu emulator for arm32.
 //
 //  Created by Fredrik Ahlström on 2021-10-19.
-//  Copyright © 2021-2026 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2021-2027 Fredrik Ahlström. All rights reserved.
 //
 #if !__ASSEMBLER__
 	#error This header file is only for use in assembly files!
@@ -66,7 +66,8 @@
 ;@----------------------------------------------------------------------------
 	.equ IRQ_PIN, 1			;@ Which value is set when INT pin is set.
 
-	.struct -(42*4)
+	.struct -(43*4)
+v30OpenBusValue:	.long 0		;@ Value read when no device sets the databus value
 v30I:
 v30Regs2:
 					.short 0

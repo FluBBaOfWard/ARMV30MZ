@@ -3,7 +3,7 @@
 //  V30MZ cpu emulator for arm32.
 //
 //  Created by Fredrik Ahlström on 2021-12-19.
-//  Copyright © 2021-2026 Fredrik Ahlström. All rights reserved.
+//  Copyright © 2021-2027 Fredrik Ahlström. All rights reserved.
 //
 #ifdef __arm__
 
@@ -3313,8 +3313,12 @@ _D5:	;@ CVTDB/AAD	;@ Convert Decimal to Binary / Adjust After Division
 	fetch 6
 ;@----------------------------------------------------------------------------
 i_salc:
-_D6:	;@ SALC				;@ Set AL on Carry
+_D6:	;@ SALC				;@ Set AL on Carry. Or return from BRKS/EMU mode.
 ;@----------------------------------------------------------------------------
+	ldr r0,[v30ptr,#v30StdFlags]
+	tst r0,MF					;@ Mode Flag
+	beq V30ReturnFromBRKS
+
 	ands r0,v30f,PSR_C
 	movne r0,#0xFF
 	strb r0,[v30ptr,#v30RegAL]
@@ -3456,8 +3460,6 @@ _EB:	;@ BR/JMP short
 ;@----------------------------------------------------------------------------
 	getNextSignedByte
 	add v30pc,v30pc,r0
-	cmp r0,#-4
-	andcs v30cyc,v30cyc,#CYC_MASK
 	v30ReEncodeFastPC
 	fetch 4
 ;@----------------------------------------------------------------------------
@@ -4393,27 +4395,15 @@ V30ReEncodePC:
 V30EncodePC:
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{lr}
-	ldr r0,[v30ptr,#v30SRegPS]
-	add r0,r0,v30pc,lsr#4
+	ldr r4,[v30ptr,#v30SRegPS]
+	add r0,r4,v30pc,lsr#4
 	bl cpuReadMem20
-	sub r0,r1,v30pc,lsr#16
-	str r0,[v30ptr,#v30LastBank]
+	sub r2,r1,v30pc,lsr#16
+	str r2,[v30ptr,#v30LastBank]
 	mov v30pc,r1
 //	tst v30pc,#1
 //	subne v30cyc,v30cyc,#1*CYCLE
 	ldmfd sp!,{pc}
-;@----------------------------------------------------------------------------
-V30EncodePCAndFetch:
-;@----------------------------------------------------------------------------
-	ldr r0,[v30ptr,#v30SRegPS]
-	add r0,r0,v30pc,lsr#4
-	bl cpuReadMem20
-	sub r0,r1,v30pc,lsr#16
-	str r0,[v30ptr,#v30LastBank]
-	mov v30pc,r1
-//	tst v30pc,#1
-//	subne v30cyc,v30cyc,#1*CYCLE
-	fetch 0
 ;@----------------------------------------------------------------------------
 V30SetIRQPin:				;@ r0=pin state
 ;@----------------------------------------------------------------------------
@@ -4448,7 +4438,20 @@ V30TakeIRQ:					;@ r0 = vector number
 	bl cpuReadMem20W
 	strh r0,[v30ptr,#v30SRegPS+2]
 
-	v30EncodeFastPCAndFetch 33
+	eatCycles 33
+//	v30EncodeFastPCAndFetch 33
+;@----------------------------------------------------------------------------
+V30EncodePCAndFetch:
+;@----------------------------------------------------------------------------
+	ldr r4,[v30ptr,#v30SRegPS]
+	add r0,r4,v30pc,lsr#4
+	bl cpuReadMem20
+	sub r2,r1,v30pc,lsr#16
+	str r2,[v30ptr,#v30LastBank]
+	add v30pc,r1,#1
+//	tst r1,#1
+//	subne v30cyc,v30cyc,#1*CYCLE
+	executeR0 0
 ;@----------------------------------------------------------------------------
 V30RestoreAndRunXCycles:	;@ r0 = number of cycles to run
 ;@----------------------------------------------------------------------------
@@ -4648,6 +4651,55 @@ V30BusStatusDummy:
 	bx lr
 
 ;@----------------------------------------------------------------------------
+V30ReturnFromBRKS:			;@ from D6 when MD flag not set.
+;@----------------------------------------------------------------------------
+	bl v30ReadStack
+	add v30ofs,v30ofs,#0x20000
+	strh r0,[v30ptr,#v30RegSP+2]
+	bl v30ReadSegOfsW
+	add v30ofs,v30ofs,#0x20000
+	strh r0,[v30ptr,#v30SRegSS+2]
+	bl v30ReadSegOfsW
+	add v30ofs,v30ofs,#0x20000
+	mov v30pc,r0,lsl#16
+	bl v30ReadSegOfsW
+	add v30ofs,v30ofs,#0x20000
+	strh r0,[v30ptr,#v30SRegPS+2]
+	v30EncodeFastPC
+	bl v30ReadSegOfsW
+
+	tst r0,MF					;@ Mode Flag set?
+	ldrne r1,=0xF002
+	strne r1,[v30ptr,#v30StdFlags]
+	movne r1,#0x80
+	strbne r1,[v30ptr,#v30BRKS]
+
+	and r1,r0,#PF
+	eor r1,r1,#PF
+	strb r1,[v30ptr,#v30ParityVal]
+	and v30f,r0,#SF|ZF
+	mov v30f,v30f,lsr#4
+	tst r0,#AF
+	orrne v30f,v30f,#PSR_A
+	tst r0,#CF
+	orrne v30f,v30f,#PSR_C
+	movs r1,r0,lsl#21			;@ Check OF & DF
+	orrcs v30f,v30f,#PSR_V
+	movpl r1,#1
+	movmi r1,#-1
+	strb r1,[v30ptr,#v30DF]
+	ands r1,r0,#IF
+	movne r1,#IRQ_PIN
+	ldrb r2,[v30ptr,#v30IF]
+	eors r2,r2,r1
+	strbne r1,[v30ptr,#v30IF]
+	tst r0,#TF					;@ Check if Trap is set...
+	orrne v30cyc,v30cyc,#TRAP_FLAG
+	tsteq r2,r1					;@ or if Interrupt became enabled.
+	bne v30DelayIrqCheck
+
+	fetch 33
+;@----------------------------------------------------------------------------
 V30ResetPCSP:				;@ r0 = StdFlags
 ;@----------------------------------------------------------------------------
 	stmfd sp!,{lr}
@@ -4657,8 +4709,9 @@ V30ResetPCSP:				;@ r0 = StdFlags
 	str r0,[v30ptr,#v30SRegPS]
 	str r0,[v30ptr,#v30SRegSS]
 
+	ldr r0,[v30ptr,#v30OpenBusValue]
 	mov v30pc,#0
-	sub r0,v30pc,#0x000A0000
+	sub r0,r0,#0x000A0000
 	str r0,[v30ptr,#v30RegSP]
 	v30EncodeFastPC
 	str v30pc,[v30ptr,#v30PC]
@@ -4724,11 +4777,11 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	mov r0,#0x80
 	strb r0,[v30ptr,#v30BRKS]
 
-	ldr r0,=0xF002
-	bl V30ResetPCSP
-
 	ldmfd sp!,{r1}
 	cmp r1,#0			;@ Aswan?
+	mov r0,#0
+	ldreq r0,=0x90900000
+	str r0,[v30ptr,#v30OpenBusValue]
 	ldr r0,=f6Table
 //	add r0,v30ptr,#v30F6Table
 	ldreq r1,=muluF6Aswan
@@ -4745,6 +4798,9 @@ V30Reset:					;@ r0=v30ptr, r1=type (0=ASWAN)
 	str r1,[r0,#12*32]
 	str r1,[r0,#20*32]
 	str r1,[r0,#28*32]
+
+	ldr r0,=0xF002
+	bl V30ResetPCSP
 
 	ldmfd sp!,{v30pc,v30ptr,lr}
 	bx lr
@@ -4802,13 +4858,14 @@ V30RedirectOpcode:			;@ In r0=opcode, r1=address.
 #ifdef NDS
 	.section .dtcm, "a", %progbits		;@ For the NDS
 #elif GBA
-	.section .iwram, "a", %progbits	;@ For the GBA
+	.section .iwramd, "a", %progbits	;@ For the GBA
 #else
 	.section .text
 #endif
 ;@----------------------------------------------------------------------------
 	.align 5		;@ align 8 * 4, because of _80Table, _83Table etc.
-	.space (48-42)*4
+	.space (48-43)*4
+	.long 0 		;@ Open Bus Value
 defaultV30:
 v30StateStart:
 	.space 19*4

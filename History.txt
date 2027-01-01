@@ -1,8 +1,11 @@
 ARMV30MZ revision history
 -=-=-=-=-=-=-=-=-=-=-=-=-
 
-V0.8.13 - 2026-12-29 (FluBBa)
+V0.8.13 - 2027-01-01 (FluBBa)
 	Added emulation of opcode 0xF1.
+	Fixed emulation of opcode 0xD6.
+	Optimised IRQ and EncodeAndFetch.
+	Removed speed hack from BR/JMP short.
 
 V0.8.12 - 2026-12-06 (FluBBa)
 	Fixed Zero flag on exception for u16/u8.
